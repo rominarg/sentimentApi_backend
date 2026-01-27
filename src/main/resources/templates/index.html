@@ -1,121 +1,207 @@
 <!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org" class="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SentimentAPI — Análisis de Sentimientos</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
-    <link rel="stylesheet" th:href="@{/style.css}">
-</head>
-<body>
+    <title>SentimentAPI — Dashboard</title>
 
-<nav class="navbar navbar-expand-lg navbar-dark navbar-custom mb-5">
-    <div class="container">
-        <a class="navbar-brand fw-bold" href="#">
-            <i class="bi bi-bar-chart-fill me-2"></i> SentimentAPI Analytics
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/style.css}">
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "glass-bg": "rgba(15, 23, 42, 0.75)",
+                        "glass-border": "rgba(255, 255, 255, 0.1)",
+                        "accent-blue": "#38BDF8",
+                        "accent-pink": "#EC4899"
+                    },
+                    fontFamily: { "display": ["Space Grotesk", "sans-serif"] }
+                }
+            }
+        }
+    </script>
+
+    <style type="text/tailwindcss">
+        @layer base {
+            body {
+                @apply font-display text-white min-h-screen bg-slate-950;
+                background-attachment: fixed;
+                background-image:
+                        radial-gradient(at 0% 0%, #a855f7 0, transparent 40%),
+                        radial-gradient(at 100% 0%, #ec4899 0, transparent 40%),
+                        radial-gradient(at 100% 100%, #38bdf8 0, transparent 40%),
+                        radial-gradient(at 0% 100%, #d946ef 0, transparent 40%);
+            }
+        }
+        .glass-card { @apply bg-glass-bg backdrop-blur-xl border border-glass-border shadow-2xl; }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { @apply bg-white/10 rounded-full; }
+    </style>
+</head>
+
+<body class="pb-32">
+
+<nav class="sticky top-0 z-50 glass-card border-t-0 border-x-0 !bg-opacity-40">
+    <div class="container mx-auto px-4 py-3 flex items-center justify-between">
+        <a th:href="@{/}" class="flex items-center gap-3">
+            <div class="bg-gradient-to-br from-fuchsia-500 to-violet-600 size-9 flex items-center justify-center rounded-lg shadow-lg">
+                <i class="bi bi-bar-chart-fill text-white text-sm"></i>
+            </div>
+            <span class="font-bold tracking-widest uppercase text-base">SentimentAPI</span>
         </a>
+
+        <div class="flex items-center bg-slate-800/50 rounded-lg p-1 border border-white/5">
+            <a th:href="@{/(lang='es')}"
+               class="flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-bold transition-all"
+               th:classappend="${#locale.language == 'es'} ? 'bg-white/20 text-white' : 'text-slate-400 hover:text-white'">
+                <img src="https://flagcdn.com/w20/es.png" width="18" class="rounded-sm" alt="ES">
+                <span class="hidden sm:inline">ES</span>
+            </a>
+            <a th:href="@{/(lang='en')}"
+               class="flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-bold transition-all"
+               th:classappend="${#locale.language == 'en'} ? 'bg-white/20 text-white' : 'text-slate-400 hover:text-white'">
+                <img src="https://flagcdn.com/w20/us.png" width="18" class="rounded-sm" alt="EN">
+                <span class="hidden sm:inline">EN</span>
+            </a>
+            <a th:href="@{/(lang='pt')}"
+               class="flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-bold transition-all"
+               th:classappend="${#locale.language == 'pt'} ? 'bg-white/20 text-white' : 'text-slate-400 hover:text-white'">
+                <img src="https://flagcdn.com/w20/br.png" width="18" class="rounded-sm" alt="PT">
+                <span class="hidden sm:inline">PT</span>
+            </a>
+        </div>
     </div>
 </nav>
 
-<div class="container pb-5">
-    <div class="row justify-content-center">
-        <div class="col-lg-10">
+<div class="container mx-auto px-4 mt-10 max-w-6xl">
 
-            <div class="card card-custom bg-white">
-                <div class="card-header bg-white border-bottom-0 pt-4 px-4 text-center">
-                    <h3 class="fw-bold">Carga de Datos Masiva</h3>
-                    <p class="text-muted">Sube tu archivo .csv para analizar múltiples opiniones.</p>
+    <div th:unless="${mostrarResultados}" class="glass-card rounded-3xl p-8 mb-10">
+        <div class="text-center mb-8">
+            <h3 th:text="#{carga.titulo}" class="text-3xl font-bold mb-2 text-transparent bg-clip-text bg-gradient-to-r from-fuchsia-300 to-pink-300">Carga de Datos Masiva</h3>
+            <p th:text="#{carga.subtitulo}" class="text-slate-400 text-base">Sube tu archivo .csv para analizar multiples opiniones con IA.</p>
+        </div>
+
+        <form th:action="@{/procesar}" method="post" enctype="multipart/form-data">
+            <div class="relative group border-2 border-dashed border-white/10 hover:border-fuchsia-500/50 rounded-2xl p-10 transition-all text-center bg-white/5">
+                <i class="bi bi-cloud-arrow-up-fill text-5xl text-slate-500 group-hover:text-fuchsia-400 transition-colors mb-4 block"></i>
+
+                <div class="max-w-xs mx-auto mb-6">
+                    <input class="block w-full text-base text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-base file:font-semibold file:bg-fuchsia-500/10 file:text-fuchsia-400 hover:file:bg-fuchsia-500/20 cursor-pointer"
+                           type="file" name="archivo" accept=".csv" required>
                 </div>
 
-                <div class="card-body px-4 pb-5">
+                <button type="submit" class="bg-gradient-to-r from-cyan-500 to-blue-600 text-white px-10 py-3 rounded-full font-bold shadow-xl hover:brightness-110 active:scale-95 transition-all text-base">
+                    <i class="bi bi-gear-wide-connected mr-2"></i>
+                    <span th:text="#{boton.analizar}">Analizar CSV</span>
+                </button>
+            </div>
+        </form>
+    </div>
 
-                    <form th:action="@{/procesar}" method="post" enctype="multipart/form-data">
-                        <div class="upload-zone mb-4 text-center p-4 p-md-5 rounded">
-                            <i class="bi bi-cloud-arrow-up-fill fs-1 text-secondary mb-3"></i>
-                            <h5 class="fw-bold">Arrastra tu archivo aquí</h5>
+    <div id="resultsArea" th:if="${mostrarResultados}" class="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
 
-                            <div class="row justify-content-center">
-                                <div class="col-12 col-md-8 col-lg-6">
-                                    <input class="form-control" type="file" name="archivo" accept=".csv" required>
-                                </div>
-                            </div>
-
-                            <button type="submit" class="btn btn-dark mt-4 px-5 py-2 fw-bold rounded-pill shadow-sm">
-                                <i class="bi bi-gear-wide-connected me-2"></i> Analizar CSV
-                            </button>
-                        </div>
-                    </form>
-
-                    <div id="resultsArea" th:if="${mostrarResultados}">
-
-                        <div class="row g-4 mb-4">
-                            <div class="col-md-6">
-                                <div class="row g-3">
-                                    <div class="col-12">
-                                        <div class="p-3 rounded bg-success-subtle text-center border border-success-subtle">
-                                            <h2 class="text-success fw-bold mb-0" id="totalPos" th:text="${totalPos}">0</h2>
-                                            <small class="text-success text-uppercase fw-bold">Positivos</small>
-                                        </div>
-                                    </div>
-                                    <div class="col-12">
-                                        <div class="p-3 rounded bg-danger-subtle text-center border border-danger-subtle">
-                                            <h2 class="text-danger fw-bold mb-0" id="totalNeg" th:text="${totalNeg}">0</h2>
-                                            <small class="text-danger text-uppercase fw-bold">Negativos</small>
-                                        </div>
-                                    </div>
-                                    <div class="col-12">
-                                        <div class="p-3 rounded bg-secondary-subtle text-center border border-secondary-subtle">
-                                            <h2 class="text-dark fw-bold mb-0" id="totalTotal" th:text="${totalTotal}">0</h2>
-                                            <small class="text-dark text-uppercase fw-bold">Total</small>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="col-md-6">
-                                <div class="card h-100 border-0 shadow-sm">
-                                    <div class="card-body d-flex align-items-center justify-content-center">
-                                        <div style="height: 250px; width: 100%;">
-                                            <canvas id="pieChart"></canvas>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <h6 class="text-uppercase fw-bold text-muted small mb-3"><i class="bi bi-table"></i> Detalle de Comentarios</h6>
-                        <div class="table-responsive">
-                            <table class="table table-hover align-middle custom-table">
-                                <thead class="table-light">
-                                <tr>
-                                    <th style="width: 60%;">Comentario</th>
-                                    <th style="width: 20%;" class="text-center">Predicción</th>
-                                    <th style="width: 20%;" class="text-center">Confianza</th>
-                                </tr>
-                                </thead>
-                                <tbody>
-                                <tr th:each="item : ${listaResultados}">
-                                    <td th:text="${item.texto}"></td>
-                                    <td class="text-center">
-                                        <span th:text="${item.prevision}" th:class="${item.estiloClase}"></span>
-                                    </td>
-                                    <td class="text-center" th:text="${item.probabilidadPorcentaje}"></td>
-                                </tr>
-                                </tbody>
-                            </table>
-                        </div>
-
-                    </div> </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div class="glass-card p-6 rounded-2xl border-l-4 border-l-emerald-400">
+                <p class="text-slate-400 text-sm font-bold uppercase tracking-widest" th:text="#{estadistica.positivos}">Positivos</p>
+                <h2 class="text-4xl font-bold mt-2 text-emerald-400" id="valPos" th:text="${totalPos}">0</h2>
+            </div>
+            <div class="glass-card p-6 rounded-2xl border-l-4 border-l-rose-400">
+                <p class="text-slate-400 text-sm font-bold uppercase tracking-widest" th:text="#{estadistica.negativos}">Negativos</p>
+                <h2 class="text-4xl font-bold mt-2 text-rose-400" id="valNeg" th:text="${totalNeg}">0</h2>
             </div>
 
+            <div class="glass-card p-6 rounded-2xl border-l-4 border-l-accent-blue">
+                <p class="text-slate-400 text-sm font-bold uppercase tracking-widest" th:text="#{estadistica.total}">Total Analizados</p>
+                <h2 class="text-4xl font-bold mt-2 text-white" id="valTotal" th:text="${totalTotal}">0</h2>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Gráfico de Dona - Distribución de Sentimientos -->
+            <div class="glass-card p-8 rounded-3xl flex flex-col items-center">
+                <h4 class="text-xl font-bold mb-6 self-start">Distribución de Sentimientos</h4>
+                <div class="w-full max-w-md h-[300px] flex justify-center">
+                    <canvas id="pieChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Gráfico de Barras Vertical - Comparación -->
+            <div class="glass-card p-8 rounded-3xl flex flex-col items-center">
+                <h4 class="text-xl font-bold mb-6 self-start">Comparación de Sentimientos</h4>
+                <div class="w-full h-[300px] flex justify-center">
+                    <canvas id="barChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Gráfico de Distribución de Confianza -->
+        <div class="glass-card p-8 rounded-3xl">
+            <h4 class="text-xl font-bold mb-6">Distribución de Niveles de Confianza</h4>
+            <div class="w-full h-[300px]">
+                <canvas id="confidenceChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Gráfico de Barras Horizontal - Top Confianza -->
+        <div class="glass-card p-8 rounded-3xl">
+            <h4 class="text-xl font-bold mb-6">Distribución de Probabilidades</h4>
+            <div class="w-full h-[350px]">
+                <canvas id="probabilityChart"></canvas>
+            </div>
+        </div>
+
+        <div class="glass-card rounded-3xl overflow-hidden">
+            <div class="p-6 border-b border-white/5 bg-white/5 flex items-center justify-between">
+                <h6 class="font-bold uppercase tracking-widest text-sm text-slate-400 flex items-center gap-2">
+                    <i class="bi bi-table text-fuchsia-400"></i> Detalle de Comentarios
+                </h6>
+                <span class="text-sm bg-white/10 px-3 py-1.5 rounded text-slate-400" th:text="${listaResultados.size() + ' registros'}"></span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left">
+                    <thead>
+                    <tr class="bg-slate-900/50">
+                        <th class="p-4 text-sm font-bold text-slate-500 uppercase">Contenido del Comentario</th>
+                        <th class="p-4 text-sm font-bold text-slate-500 uppercase text-center w-32">Predicción</th>
+                        <th class="p-4 text-sm font-bold text-slate-500 uppercase text-center w-32">Confianza</th>
+                    </tr>
+                    </thead>
+                    <tbody class="divide-y divide-white/5">
+                    <tr th:each="item : ${listaResultados}" class="hover:bg-white/5 transition-colors">
+                        <td class="p-4 text-base text-slate-300 leading-relaxed" th:text="${item.texto}"></td>
+                        <td class="p-4 text-center">
+                                    <span th:text="${item.prevision}"
+                                          th:class="'inline-flex items-center rounded-full px-3 py-1.5 text-sm font-bold border uppercase tracking-tighter ' + ${item.estiloClase}">
+                                    </span>
+                        </td>
+                        <td class="p-4 text-center text-base font-mono text-accent-blue font-bold" th:text="${item.probabilidadPorcentaje}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<div th:if="${mostrarResultados}" class="fixed bottom-6 left-1/2 -translate-x-1/2 w-[90%] max-w-md z-[60]">
+    <a th:href="@{/download}" class="w-full bg-white text-slate-900 py-4 rounded-2xl font-bold shadow-2xl flex items-center justify-center gap-2 active:scale-95 hover:bg-slate-50 transition-all border-t border-white/50 text-base">
+        <span class="material-symbols-outlined">download</span>
+        Descargar Reporte Completo (CSV)
+    </a>
+</div>
 
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script th:inline="javascript">
+    /*<![CDATA[*/
+    const probabilidadesData = /*[[${probabilidades}]]*/ [];
+    /*]]>*/
+</script>
 <script th:src="@{/script.js}"></script>
 
 </body>

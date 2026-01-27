@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SentimentAPI — Dashboard</title>
+
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "glass-bg": "rgba(15, 23, 42, 0.75)",
+                        "glass-border": "rgba(255, 255, 255, 0.1)",
+                        "accent-blue": "#38BDF8",
+                        "accent-pink": "#EC4899"
+                    },
+                    fontFamily: { "display": ["Space Grotesk", "sans-serif"] }
+                }
+            }
+        }
+    </script>
+
+    <style type="text/tailwindcss">
+        @layer base {
+            body {
+                @apply font-display text-white min-h-screen bg-slate-950;
+                background-attachment: fixed;
+                background-image:
+                        radial-gradient(at 0% 0%, #a855f7 0, transparent 40%),
+                        radial-gradient(at 100% 0%, #ec4899 0, transparent 40%),
+                        radial-gradient(at 100% 100%, #38bdf8 0, transparent 40%),
+                        radial-gradient(at 0% 100%, #d946ef 0, transparent 40%);
+            }
+        }
+        .glass-card { @apply bg-glass-bg backdrop-blur-xl border border-glass-border shadow-2xl; }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { @apply bg-white/10 rounded-full; }
+    </style>
+</head>
+
+<body class="pb-10">
+
+<nav class="sticky top-0 z-50 glass-card border-t-0 border-x-0 !bg-opacity-40">
+    <div class="container mx-auto px-4 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+            <div class="bg-gradient-to-br from-fuchsia-500 to-violet-600 size-10 flex items-center justify-center rounded-xl shadow-lg">
+                <i class="bi bi-bar-chart-fill text-white"></i>
+            </div>
+            <span class="font-bold tracking-widest uppercase">SentimentAPI</span>
+        </div>
+    </div>
+</nav>
+
+<div class="container mx-auto px-4 mt-10 max-w-5xl">
+
+    <div class="glass-card rounded-3xl p-8 mb-10">
+        <div class="text-center mb-8">
+            <h3 class="text-3xl font-bold mb-2">Carga de Datos Masiva</h3>
+            <p class="text-slate-400">Sube tu archivo .csv para analizar múltiples opiniones con IA.</p>
+        </div>
+
+        <form th:action="@{/procesar}" method="post" enctype="multipart/form-data">
+            <div class="relative group border-2 border-dashed border-white/10 hover:border-fuchsia-500/50 rounded-2xl p-10 transition-all text-center bg-white/5">
+                <i class="bi bi-cloud-arrow-up-fill text-5xl text-slate-500 group-hover:text-fuchsia-400 transition-colors mb-4 block"></i>
+                <h5 class="font-bold mb-4">Selecciona tu archivo CSV</h5>
+
+                <div class="max-w-xs mx-auto">
+                    <input class="block w-full text-sm text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-fuchsia-500/10 file:text-fuchsia-400 hover:file:bg-fuchsia-500/20 cursor-pointer"
+                           type="file" name="archivo" accept=".csv" required>
+                </div>
+
+                <button type="submit" class="mt-8 bg-white text-slate-900 px-10 py-3 rounded-full font-bold shadow-xl hover:scale-105 active:scale-95 transition-all">
+                    <i class="bi bi-gear-wide-connected mr-2"></i> Analizar Ahora
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <div th:if="${mostrarResultados}" class="fixed bottom-6 left-1/2 -translate-x-1/2 w-[90%] max-w-md z-[60]">
+        <a th:href="@{/download}" class="w-full bg-white text-slate-900 py-4 rounded-2xl font-bold shadow-2xl flex items-center justify-center gap-2 active:scale-95 hover:bg-slate-50 transition-all border-t border-white/50 text-base">
+            <span class="material-symbols-outlined">download</span>
+            Descargar Reporte Completo (CSV)
+        </a>
+    </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+            <div class="glass-card p-6 rounded-2xl border-l-4 border-l-green-400">
+                <p class="text-slate-400 text-sm font-bold uppercase tracking-wider">Positivos</p>
+                <h2 class="text-4xl font-bold mt-2 text-green-400" th:text="${totalPos}">0</h2>
+            </div>
+            <div class="glass-card p-6 rounded-2xl border-l-4 border-l-red-400">
+                <p class="text-slate-400 text-sm font-bold uppercase tracking-wider">Negativos</p>
+                <h2 class="text-4xl font-bold mt-2 text-red-400" th:text="${totalNeg}">0</h2>
+            </div>
+            <div class="glass-card p-6 rounded-2xl border-l-4 border-l-accent-blue">
+                <p class="text-slate-400 text-sm font-bold uppercase tracking-wider">Total Analizados</p>
+                <h2 class="text-4xl font-bold mt-2 text-white" th:text="${totalTotal}">0</h2>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-10">
+            <div class="glass-card p-8 rounded-3xl flex items-center justify-center min-h-[350px]">
+                <div class="w-full max-w-[300px]">
+                    <canvas id="pieChart"></canvas>
+                </div>
+            </div>
+
+            <div class="glass-card rounded-3xl overflow-hidden flex flex-col">
+                <div class="p-6 border-b border-white/5 bg-white/5">
+                    <h6 class="font-bold uppercase tracking-widest text-xs text-slate-400 flex items-center gap-2">
+                        <i class="bi bi-table text-fuchsia-400"></i> Detalle de Comentarios
+                    </h6>
+                </div>
+                <div class="overflow-y-auto max-h-[400px] custom-scrollbar">
+                    <table class="w-full text-left">
+                        <thead class="sticky top-0 bg-slate-900 shadow-md">
+                        <tr>
+                            <th class="p-4 text-[10px] font-bold text-slate-500 uppercase">Comentario</th>
+                            <th class="p-4 text-[10px] font-bold text-slate-500 uppercase text-center">Predicción</th>
+                            <th class="p-4 text-[10px] font-bold text-slate-500 uppercase text-center">Confianza</th>
+                        </tr>
+                        </thead>
+                        <tbody class="divide-y divide-white/5">
+                        <tr th:each="item : ${listaResultados}" class="hover:bg-white/5 transition-colors">
+                            <td class="p-4 text-sm text-slate-300" th:text="${item.texto}"></td>
+                            <td class="p-4 text-center">
+                                        <span th:text="${item.prevision}"
+                                              th:class="'inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold border uppercase tracking-wider ' + ${item.estiloClase}">
+                                        </span>
+                            </td>
+                            <td class="p-4 text-center text-sm font-mono text-accent-blue" th:text="${item.probabilidadPorcentaje}"></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script th:src="@{/script.js}"></script>
+
+</body>
+</html>
