@@ -38,7 +38,7 @@ python -m venv venv
 ## 3. Activa el entorno virtual
 
 ```
-.\venv\Scripts\actívate
+.\venv\Scripts\activate
 ```
 
 ## 4. Instala las dependencias
